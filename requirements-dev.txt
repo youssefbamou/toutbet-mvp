@@ -1,6 +1,16 @@
+# Outils de développement et de test (non déployés en production).
 -r requirements.txt
 pytest==9.1.1
+pluggy==1.6.0
+iniconfig==2.3.0
+packaging==26.3
 requests==2.34.2
+urllib3==2.8.0
+idna==3.20
+charset-normalizer==3.5.1
+certifi==2026.10.18
+# Outils lancés à la main ou en CI (versions plancher)
 locust>=2.31
 semgrep>=1.100
 ruff>=0.8
+pip-audit>=2.7
