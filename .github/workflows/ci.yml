@@ -1,0 +1,50 @@
+# Pipeline d'intégration continue ToutBet' (atelier 3).
+# Déclenché à chaque push et pull request : rien n'arrive sur main sans passer ces contrôles.
+name: CI - tests E2E et sécurité
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Moindre privilège : le jeton GITHUB_TOKEN ne peut que lire le code
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests E2E, abuse stories, DAST et fuzzing
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installer les dépendances figées
+        run: pip install -r requirements-dev.txt
+      - name: Analyse statique (ruff + règles Bandit)
+        run: ruff check .
+      - name: Tests E2E (abuse stories, concurrence, redistribution, logs, mode dégradé)
+        run: pytest -q
+      - name: DAST / IAST / Fuzzing
+        run: python security/dast_fuzz.py --iterations 300
+      - name: Analyse des dépendances vulnérables (SCA)
+        run: pip-audit -r requirements.txt
+
+  semgrep:
+    name: SAST Semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Semgrep (règles publiques, échec si alerte)
+        run: semgrep scan --config p/python --config p/flask --config p/secrets --error
+        
