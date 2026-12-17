@@ -191,6 +191,11 @@ def payment_webhook():
 @bp.post("/bets")
 @login_required()
 def create_bet():
+    if not cfg("BET_CREATION_ENABLED"):
+        # Mode dégradé : réponse rapide et explicite, les autres parcours restent disponibles
+        resp = jsonify({"error": "bet_creation_unavailable"})
+        resp.headers["Retry-After"] = "60"
+        return resp, 503
     data = parse(schemas.BetIn)
     t = now()
     if not (t + 60 <= data.closes_at <= t + 30 * 24 * 3600):

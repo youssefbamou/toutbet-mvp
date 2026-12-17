@@ -7,6 +7,7 @@ from flask import Flask, g, jsonify, request
 from werkzeug.exceptions import HTTPException
 
 from .config import load_config
+from .logsafe import install_redaction
 from .db import close_db, connect, init_db, is_busy_error, now
 from .routes import ApiError, bp
 from .security import SECURITY_HEADERS, client_ip, hash_password, limiter
@@ -21,6 +22,7 @@ def create_app(overrides: dict | None = None) -> Flask:
     app.json.sort_keys = False
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    install_redaction()  # numéros de carte, mots de passe, jetons masqués avant écriture (PCI-DSS / RGPD)
     init_db(app.config["DATABASE"])
     app.register_blueprint(bp)
     app.teardown_appcontext(close_db)
